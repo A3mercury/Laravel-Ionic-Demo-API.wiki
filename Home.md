@@ -7,6 +7,7 @@ APP_URL=https://laravel-ionic-demo.dev
 DB_DATABASE=laravelionicdemo
 DB_USERNAME=root
 DB_PASSWORD=password
+...
 ```
 
 ### CorsMiddleware.php
