@@ -1,5 +1,5 @@
-## Pre-added code
-#### CorsMiddleware.php
+# Pre-added code
+### CorsMiddleware.php
 
 ```
 <?php
@@ -20,7 +20,7 @@ class CorsMiddleware
 }
 ```
 
-#### Kernel.php
+### Kernel.php
 
 ```
 protected $middlewareGroups = [
@@ -30,7 +30,7 @@ protected $middlewareGroups = [
    ],
 ```
 
-#### Migrations
+### Migrations
 
 Users:
 ```
@@ -69,7 +69,7 @@ Schema::create('task_items', function (Blueprint $table) {
 });
 ```
 
-#### Seeders
+### Seeders
 
 UserSeeder:
 ```
@@ -209,5 +209,219 @@ public function run()
 }
 ```
 
-#### Routes
+DatabaseSeeder:
+```
+$this->call(UserSeeder::class);
+$this->call(TaskSeeder::class);
+$this->call(TaskItemSeeder::class);
+```
+
+### AuthServiceProvider
+```
+public function boot()
+{
+   $this->registerPolicies();
+
+   Auth::setUser(User::where('email', 'a5mercuryhu@gmail.com')->first());
+//  Auth::setUser(User::where('email', 'bobbert@gmail.com')->first());
+//  Auth::setUser(User::where('email', 'coach@harding.edu')->first());
+}
+```
+
+# Demo Code
+
+### Models
+
+User:
+```
+<?php
+
+namespace App;
+
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+
+class User extends Authenticatable
+{
+    use Notifiable;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array
+     */
+    protected $fillable = [
+        'first_name',
+        'last_name',
+        'email',
+        'password',
+    ];
+
+    /**
+     * The attributes that should be hidden for arrays.
+     *
+     * @var array
+     */
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    public function tasks()
+    {
+        return $this->hasMany(Task::class);
+    }
+
+    public function taskItems()
+    {
+        return $this->hasManyThrough(TaskItem::class, Task::class);
+    }
+}
+
+```
+
+Task:
+```
+<?php
+
+namespace App;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Task extends Model
+{
+    protected $fillable = [
+        'user_id',
+        'title',
+    ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function taskItems()
+    {
+        return $this->hasMany(TaskItem::class);
+    }
+
+    public function scopeVisibleTo($query, User $user)
+    {
+        if ($user->is_super) {
+            return $query;
+        }
+
+        return $query->where('user_id', $user->id);
+    }
+}
+```
+
+TaskItem:
+```
+<?php
+
+namespace App;
+
+use Illuminate\Database\Eloquent\Model;
+
+class TaskItem extends Model
+{
+    protected $fillable = [
+        'task_id',
+        'label',
+        'completed'
+    ];
+
+    public function task()
+    {
+        return $this->belongsTo(Task::class);
+    }
+}
+```
+
+### Routes
+```
+Route::get('/tasks')
+    ->name('task.index')
+    ->uses('TaskController@index');
+
+Route::get('/task/{task}')
+    ->name('task.show')
+    ->uses('TaskController@show');
+
+Route::post('/task/item/store')
+    ->name('tasks.items.store')
+    ->uses('TaskItemsController@store');
+
+Route::post('/task/item/complete')
+    ->name('task.items.complete')
+    ->uses('TaskItemsController@complete');
+```
+
+### Controllers
+
+TasksController:
+
+@index
+```
+public function index()
+{
+   return json_encode([
+      'message' => 'success',
+      'tasks' => Task::visibleTo(Auth::user())->get(),
+   ]);
+}
+```
+
+@show
+```
+public function show(Task $task)
+{
+   return json_encode([
+      'message' => 'success',
+      'items' => $task->taskItems
+   ]);
+}
+```
+
+TaskItemsController:
+
+@store
+```
+public function store() 
+{
+   $this->validate(request(), [
+      'task_id' => 'required|integer|exists:tasks,id',
+      'label'   => 'required|max:48',
+   ]);
+
+   $task_item = TaskItem::create([
+      'task_id' => request('task_id'),
+      'label' => request('label')
+   ]);
+
+   return json_encode([
+      'message' => 'success', 
+   ]);
+}
+```
+
+@complete
+```
+public function complete()
+{
+   $this->validate(request(), [
+      'item_id' => 'required|integer|exists:task_items,id',
+   ]);
+
+   $task_item = TaskItem::find(request('item_id'));
+   $task_item->update([
+      'completed' => $task_item->completed ? null : Carbon::now(),
+   ]);
+
+   return json_encode([
+      'message' => 'success',
+   ]);
+}
+```
 
