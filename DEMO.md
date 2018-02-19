@@ -13,6 +13,7 @@
 #### What is Laravel?
 * https://laravel.com/
 * A PHP framework.
+* MVC framework.
 * An ecosystem of PHP development.
     
 ### Ionic Mobile App
